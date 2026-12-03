@@ -44,7 +44,8 @@ const discord = () => safe('discord', async () => {
 });
 
 // ---- website visits and clicks (GoatCounter) ----
-const gc = (path, q) => get(`${GC}${path}?${new URLSearchParams(q)}`, { headers: { authorization: `Bearer ${GC_TOKEN}`, 'content-type': 'application/json' } }).then(r => r.json());
+// GoatCounter rate-limits back-to-back API calls (429), so wait a second before each one
+const gc = (path, q) => new Promise(s => setTimeout(s, 1100)).then(() => get(`${GC}${path}?${new URLSearchParams(q)}`, { headers: { authorization: `Bearer ${GC_TOKEN}`, 'content-type': 'application/json' } })).then(r => r.json());
 const goat = () => !GC_TOKEN ? null : safe('goatcounter', async () => {
   const end = new Date(); end.setUTCMinutes(0, 0, 0); end.setUTCHours(end.getUTCHours() + 1);
   const start = new Date(end - 90 * 864e5); start.setUTCHours(0);
