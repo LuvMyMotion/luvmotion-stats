@@ -1,5 +1,5 @@
 // Collects LuvMyMotion stats and saves them encrypted in data.enc.
-// Runs on GitHub Actions every 6 hours (see .github/workflows/collect.yml).
+// Runs on GitHub Actions every hour (see .github/workflows/collect.yml).
 // Needs two repo secrets: STATS_PASSPHRASE (unlocks the dashboard) and GOATCOUNTER_TOKEN (read-only API token).
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -48,7 +48,7 @@ const discord = () => safe('discord', async () => {
 const gc = (path, q) => new Promise(s => setTimeout(s, 1100)).then(() => get(`${GC}${path}?${new URLSearchParams(q)}`, { headers: { authorization: `Bearer ${GC_TOKEN}`, 'content-type': 'application/json' } })).then(r => r.json());
 const goat = () => !GC_TOKEN ? null : safe('goatcounter', async () => {
   const end = new Date(); end.setUTCMinutes(0, 0, 0); end.setUTCHours(end.getUTCHours() + 1);
-  const start = new Date(end - 90 * 864e5); start.setUTCHours(0);
+  const start = new Date(end - 365 * 864e5); start.setUTCHours(0);
   const q = { start: start.toISOString().replace('.000', ''), end: end.toISOString().replace('.000', '') };
   const pages = []; let exclude = [];
   for (let i = 0; i < 10; i++) {                                     // pages of up to 100 paths
@@ -83,8 +83,21 @@ let data = { snapshots: [] };
 const prev = await readFile(FILE, 'utf8').catch(() => null);
 if (prev) data = await decrypt(prev);   // a wrong passphrase throws here, so old history is never overwritten
 
-const [tt, yt, tw, dc, site] = await Promise.all([tiktok(), youtube(), twitch(), discord(), goat()]);
+const [tt, yt, tw, dc] = await Promise.all([tiktok(), youtube(), twitch(), discord()]);
 const snap = { t: new Date().toISOString(), tiktok: tt, youtube: yt, twitch: tw, discord: dc };
+// Runs hourly but only saves when a count changed or 6 hours passed, so the repo doesn't grow every hour.
+const lastKnown = id => data.snapshots.findLast(s => s[id]?.followers != null)?.[id].followers;
+const changed = ['tiktok', 'youtube', 'twitch', 'discord'].some(id => snap[id]?.followers != null && snap[id].followers !== lastKnown(id));
+const last = data.snapshots.at(-1);
+// hourlySince marks when hourly checks began. After that, a change seen now happened since the previous check, about an hour ago.
+const hourlySince = data.hourlySince && new Date(data.hourlySince);
+if (!hourlySince) data.hourlySince = snap.t;
+if (changed && hourlySince && Date.now() - 65 * 6e4 >= hourlySince) snap.since = new Date(Date.now() - 36e5).toISOString();
+if (!changed && hourlySince && last && Date.now() - new Date(last.t) < 6 * 36e5 - 5 * 6e4) {
+  console.log('no change, nothing saved', JSON.stringify({ tiktok: tt?.followers, youtube: yt?.followers, twitch: tw?.followers, discord: dc?.followers }));
+  process.exit(0);
+}
+const site = await goat();
 data.snapshots.push(snap);
 if (site) data.site = site;
 data.updated = snap.t;

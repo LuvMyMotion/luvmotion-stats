@@ -95,6 +95,21 @@ th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);whit
 th:first-child,td:first-child{text-align:left}
 th{color:var(--muted);font-weight:600}
 .foot{color:var(--faint);font-size:12px;margin-top:20px;line-height:1.6}
+/* growth */
+.ghead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0 14px}
+@media (min-width:700px){.stats{grid-template-columns:repeat(5,1fr)}}
+.stat{background:var(--raise);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .lab{font-size:12px;color:var(--muted)} .stat .v{font-size:20px;font-weight:700;line-height:1.2;margin-top:2px}
+.stat .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.sm button{padding:4px 11px;font-size:12px}
+.two{grid-template-columns:1fr;margin-bottom:12px}
+@media (min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.gtbl td.up{color:var(--up)} .gtbl td.down{color:var(--down)} .gtbl td .p{color:var(--faint);font-size:11px;margin-left:4px}
+.gtbl tr.tot td{font-weight:700;border-top:2px solid var(--line)} .gtbl .pt{color:var(--faint)}
+.feed{list-style:none;padding:0 10px 0 0;max-height:330px;overflow-y:auto}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed .w{color:var(--muted);font-size:12px} .feed .n{font-weight:700} .feed .n.up{color:var(--up)} .feed .n.down{color:var(--down)}
 </style>
 </head>
 <body>
@@ -115,13 +130,44 @@ th{color:var(--muted);font-weight:600}
   <header>
     <h1>LuvMy<span class="c">Motion</span> stats</h1>
     <div class="seg" role="group" aria-label="Time range" id="range">
-      <button data-d="7" aria-pressed="true">7 days</button><button data-d="30" aria-pressed="false">30 days</button><button data-d="90" aria-pressed="false">90 days</button>
+      <button data-d="7" aria-pressed="true">7 days</button><button data-d="30" aria-pressed="false">30 days</button><button data-d="90" aria-pressed="false">90 days</button><button data-d="365" aria-pressed="false">1 year</button><button data-d="0" aria-pressed="false">All</button>
     </div>
     <button class="ghost" id="lockBtn" type="button">Lock</button>
     <div class="updated" id="updated"></div>
   </header>
 
   <div class="grid kpis" id="kpis"></div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="ghead">
+      <div><h2>Follower growth</h2><div class="note" id="gNote"></div></div>
+      <div class="seg sm" role="group" aria-label="Group by" id="group">
+        <button data-g="day" aria-pressed="true">Daily</button><button data-g="week" aria-pressed="false">Weekly</button><button data-g="month" aria-pressed="false">Monthly</button><button data-g="year" aria-pressed="false">Yearly</button>
+      </div>
+    </div>
+    <div class="stats" id="gStats"></div>
+    <div class="legend" id="gLegend"></div>
+    <div class="chart" id="gChart"></div>
+  </div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h2>Growth by period</h2>
+      <div class="note">Net change in followers on every platform</div>
+      <div class="tbl gtbl" id="gTable"></div>
+    </div>
+    <div class="card">
+      <h2>Follow activity</h2>
+      <div class="note">Every time a count went up or down, newest first</div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card"><h2>What time people follow</h2><div class="note" id="hourNote"></div><div class="chart" id="hourChart"></div></div>
+    <div class="card"><h2>Which day people follow</h2><div class="note" id="dayNote"></div><div class="chart" id="dayChart"></div></div>
+  </div>
+
   <div class="grid plats" id="plats"></div>
 
   <div class="grid wide">
@@ -139,9 +185,9 @@ th{color:var(--muted);font-weight:600}
   </div>
 
   <div class="grid trio">
-    <div class="card"><h2>Where visitors came from</h2><div class="note">Last 90 days</div><ul class="bars" id="refs"></ul></div>
-    <div class="card"><h2>Countries</h2><div class="note">Last 90 days</div><ul class="bars" id="locs"></ul></div>
-    <div class="card"><h2>Devices</h2><div class="note">Last 90 days</div><ul class="bars" id="devs"></ul></div>
+    <div class="card"><h2>Where visitors came from</h2><div class="note">Last 12 months</div><ul class="bars" id="refs"></ul></div>
+    <div class="card"><h2>Countries</h2><div class="note">Last 12 months</div><ul class="bars" id="locs"></ul></div>
+    <div class="card"><h2>Devices</h2><div class="note">Last 12 months</div><ul class="bars" id="devs"></ul></div>
   </div>
 
   <div class="card">
@@ -150,7 +196,7 @@ th{color:var(--muted);font-weight:600}
     <details><summary>Show table</summary><div class="tbl" id="hist"></div></details>
   </div>
 
-  <p class="foot">Follower counts are read every 6 hours from each platform's public page. YouTube rounds big subscriber counts. Platforms don't say who followed from a link, so each card puts clicks next to new followers for the same period. X and Spotify don't share follower counts for free, so they only show clicks.</p>
+  <p class="foot">Follower counts are read every hour from each platform's public page, so follow times are accurate to about an hour. Platforms don't say who followed, only how many. YouTube rounds big subscriber counts. Platforms don't say who followed from a link, so each card puts clicks next to new followers for the same period. X and Spotify don't share follower counts for free, so they only show clicks.</p>
 </main>
 
 <script>
@@ -198,11 +244,18 @@ try { const p = localStorage.getItem('lmm-stats'); if (p) { $('#remember').check
 $('#range').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   RANGE = +b.dataset.d; $('#range').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  setGroup(RANGE && RANGE <= 30 ? 'day' : RANGE === 90 ? 'week' : 'month'); // sensible default per range; still changeable
   render();
 });
+let GROUP = 'day';
+const setGroup = g => { GROUP = g; $('#group').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.g === g)); };
+$('#group').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setGroup(b.dataset.g); render(); });
 
 /* ---------- data helpers ---------- */
-const snaps = () => DATA.snapshots.map(s => ({ ...s, d: new Date(s.t) }));
+let SN = null;
+const snaps = () => SN ||= DATA.snapshots.map(s => ({ ...s, d: new Date(s.t) }));
+const rangeFrom = () => RANGE ? new Date(Date.now() - RANGE * DAY) : snaps()[0].d;
+const RLABEL = { 7: 'in 7 days', 30: 'in 30 days', 90: 'in 90 days', 365: 'in the last year', 0: 'since tracking began' };
 const val = (s, id) => s[id]?.followers ?? null;
 // follower series for one platform (skips failed readings)
 const series = (id, from) => snaps().filter(s => s.d >= from && val(s, id) != null).map(s => [s.d, val(s, id)]);
@@ -222,9 +275,132 @@ const perDay = (list, from) => { const m = {}; for (const p of list) for (const 
 const deltaHtml = (c, unit) => {
   if (!c) return '<span class="delta">No data yet</span>';
   const cls = c.diff > 0 ? 'up' : c.diff < 0 ? 'down' : '', sign = c.diff > 0 ? '+' : '';
-  const when = c.partial ? ` since ${c.since.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ` in ${RANGE} days`;
+  const when = c.partial ? ` since ${c.since.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ' ' + RLABEL[RANGE];
   return `<span class="delta ${cls} num">${sign}${fmt(c.diff)} ${unit}${when}</span>`;
 };
+const signed = n => (n > 0 ? '+' : '') + fmt(n);
+
+/* ---------- growth helpers ---------- */
+// every change between two readings of one platform: { id, a: start of window, b: when it was seen, n }
+// 'since' (set by the hourly collector) narrows the window to the previous hourly check
+const steps = id => { const all = snaps().filter(s => val(s, id) != null), out = [];
+  for (let i = 1; i < all.length; i++) { const n = val(all[i], id) - val(all[i - 1], id); if (n) out.push({ id, a: all[i].since ? new Date(Math.max(+new Date(all[i].since), +all[i - 1].d)) : all[i - 1].d, b: all[i].d, n }); }
+  return out; };
+const allSteps = () => PLAT.flatMap(p => steps(p.id));
+// start of the day / week (Monday) / month / year that a date falls in, local time
+const bucketStart = (d, g) => { const x = new Date(d); x.setHours(0, 0, 0, 0);
+  if (g === 'week') x.setDate(x.getDate() - (x.getDay() + 6) % 7);
+  if (g === 'month') x.setDate(1);
+  if (g === 'year') x.setMonth(0, 1);
+  return x; };
+const nextBucket = (d, g) => { const x = new Date(d);
+  if (g === 'day') x.setDate(x.getDate() + 1); else if (g === 'week') x.setDate(x.getDate() + 7);
+  else if (g === 'month') x.setMonth(x.getMonth() + 1); else x.setFullYear(x.getFullYear() + 1);
+  return x; };
+const bucketLabel = (d, g) => g === 'day' ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  : g === 'week' ? 'Week of ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  : g === 'month' ? d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : String(d.getFullYear());
+function buckets(from, g) {
+  const out = [], idx = new Map();
+  for (let t = bucketStart(from, g); t <= Date.now(); t = nextBucket(t, g)) { idx.set(+t, out.length); out.push({ t, label: bucketLabel(t, g), v: {} }); }
+  for (const s of allSteps()) { if (s.b < from) continue; const i = idx.get(+bucketStart(s.b, g)); if (i != null) out[i].v[s.id] = (out[i].v[s.id] || 0) + s.n; }
+  return out;
+}
+const hm = d => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const windowText = s => { const sameDay = s.a.toDateString() === s.b.toDateString();
+  return s.b.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' +
+    (sameDay ? `${hm(s.a)}–${hm(s.b)}` : `${s.a.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${hm(s.a)} – ${hm(s.b)}`); };
+
+/* ---------- stacked bar chart (gains above zero, losses below) with hover tooltip ---------- */
+function barChart(el, data, sets, { h = 200, empty = 'No changes in this period yet' } = {}) {
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = `<div class="empty">${empty}</div>`; return; }
+  const W = el.clientWidth || 300, P = { l: 34, r: 6, t: 8, b: 20 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
+  const up = data.map(b => sets.reduce((t, s) => t + Math.max(b.v[s.id] || 0, 0), 0));
+  const dn = data.map(b => sets.reduce((t, s) => t + Math.min(b.v[s.id] || 0, 0), 0));
+  const hasAny = up.some(Boolean) || dn.some(Boolean);
+  let top = Math.max(...up, 0), bot = Math.min(...dn, 0); if (top === 0 && bot === 0) top = 1;
+  const Y = v => P.t + (top - v) / (top - bot) * ih, slot = iw / data.length, bw = Math.max(2, Math.min(30, slot * .7));
+  let svg = `<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img" aria-label="${esc(sets.map(s => s.name).join(', '))} per period">`;
+  [...new Set([top, 0, bot])].forEach(v => svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? 'var(--line)' : 'var(--grid)'}" stroke-width="1"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)" class="num">${v > 0 ? '+' : ''}${fmt(v)}</text>`);
+  data.forEach((b, i) => {
+    const x = P.l + i * slot + (slot - bw) / 2; let u = 0, d = 0;
+    for (const s of sets) { const v = b.v[s.id] || 0; if (!v) continue;
+      const y0 = v > 0 ? Y(u + v) : Y(d), y1 = v > 0 ? Y(u) : Y(d + v); v > 0 ? u += v : d += v;
+      svg += `<rect x="${x}" y="${y0}" width="${bw}" height="${Math.max(y1 - y0, 1)}" rx="${Math.min(2, bw / 4)}" fill="${s.color}" stroke="var(--surface)" stroke-width="1"/>`; }
+  });
+  const nl = Math.min(data.length, W < 420 ? 3 : 5), li = [...new Set(Array.from({ length: nl }, (_, k) => Math.round(k * (data.length - 1) / Math.max(nl - 1, 1))))];
+  li.forEach(i => svg += `<text x="${P.l + i * slot + slot / 2}" y="${h - 4}" text-anchor="${i === 0 && data.length > 1 ? 'start' : i === data.length - 1 && data.length > 1 ? 'end' : 'middle'}" font-size="11" fill="var(--faint)">${esc(data[i].short || data[i].label)}</text>`);
+  svg += `<rect class="hl" y="${P.t}" height="${ih}" width="${slot}" fill="var(--text)" opacity="0"/>`;
+  svg += data.map((_, i) => `<rect data-i="${i}" x="${P.l + i * slot}" y="0" width="${slot}" height="${h}" fill="transparent"/>`).join('') + '</svg>';
+  el.insertAdjacentHTML('beforeend', svg + '<div class="tip"></div>' + (hasAny ? '' : `<div class="empty" style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none">${empty}</div>`));
+  const tip = el.querySelector('.tip'), hl = el.querySelector('.hl');
+  el.querySelectorAll('rect[data-i]').forEach(r => {
+    const show = () => { const i = +r.dataset.i, b = data[i], box = el.getBoundingClientRect();
+      hl.setAttribute('x', P.l + i * slot); hl.setAttribute('opacity', .06);
+      const rows = sets.filter(s => b.v[s.id]).map(s => `<div class="row"><span class="dot" style="background:${s.color};width:8px;height:8px"></span>${esc(s.name)} <b class="num">${signed(b.v[s.id])}</b></div>`);
+      const tot = up[i] + dn[i];
+      tip.innerHTML = `<div class="d">${esc(b.label)}</div>${rows.join('') || '<div class="row">No change</div>'}${sets.length > 1 && rows.length > 1 ? `<div class="row" style="margin-top:2px">Total <b class="num">${signed(tot)}</b></div>` : ''}`;
+      tip.style.opacity = 1; const px = (P.l + (i + .5) * slot) / W * box.width, tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(px - tw / 2, 0), box.width - tw) + 'px'; tip.style.top = '-6px'; tip.style.transform = 'translateY(-100%)'; };
+    r.addEventListener('pointerenter', show); r.addEventListener('pointerdown', show);
+    r.addEventListener('pointerleave', () => { tip.style.opacity = 0; hl.setAttribute('opacity', 0); });
+  });
+}
+
+function renderGrowth(from) {
+  const sets = PLAT.map(p => ({ id: p.id, name: p.name, color: p.color }));
+  const st = allSteps().filter(s => s.b >= from);
+  const gained = st.reduce((t, s) => t + Math.max(s.n, 0), 0), lost = st.reduce((t, s) => t + Math.min(s.n, 0), 0), net = gained + lost;
+  const days = Math.max((Date.now() - Math.max(+from, +snaps()[0].d)) / DAY, 1);
+  const daily = buckets(from, 'day').map(b => ({ ...b, n: Object.values(b.v).reduce((t, n) => t + n, 0) }));
+  const best = daily.reduce((a, b) => b.n > (a?.n ?? 0) ? b : a, null);
+  const start = PLAT.reduce((t, p) => { const s = series(p.id, new Date(0)).find(x => x[0] >= from) || series(p.id, new Date(0))[0]; return t + (s ? s[1] : 0); }, 0);
+  const stat = (lab, v, s, cls = '') => `<div class="stat"><div class="lab">${lab}</div><div class="v num ${cls}">${v}</div><div class="s">${s}</div></div>`;
+  $('#gNote').textContent = `All platforms, ${RLABEL[RANGE]}`;
+  $('#gStats').innerHTML =
+    stat('Net growth', signed(net), RLABEL[RANGE], net > 0 ? 'delta up' : net < 0 ? 'delta down' : '') +
+    stat('New followers', '+' + fmt(gained), 'gained', gained ? 'delta up' : '') +
+    stat('Lost', fmt(lost), 'unfollows / leaves', lost ? 'delta down' : '') +
+    stat('Average per day', (net / days >= 0 ? '+' : '') + (net / days).toFixed(1), `growth rate ${start ? (net / start * 100).toFixed(1) : '0'}%`) +
+    stat('Best day', best ? '+' + fmt(best.n) : '–', best ? best.label : 'no gains yet');
+  $('#gLegend').innerHTML = sets.map(s => `<span><i style="background:${s.color};height:8px;width:8px;border-radius:2px"></i>${s.name}</span>`).join('');
+  const bk = buckets(from, GROUP).map(b => ({ ...b, short: GROUP === 'day' ? b.t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : GROUP === 'week' ? b.t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : GROUP === 'month' ? b.t.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) : b.label }));
+  barChart($('#gChart'), bk, sets, { h: 220 });
+
+  // growth table: every platform x fixed periods
+  const per = [['Last 24 h', 1], ['7 days', 7], ['30 days', 30], ['1 year', 365], ['All time', 0]];
+  const first = snaps()[0].d; let partial = false;
+  const cell = (c, base) => { if (!c) return '<td class="pt">–</td>'; const pt = c.partial ? '<span class="p">*</span>' : '';
+    if (c.partial) partial = true;
+    const pc = base ? `<span class="p">${(c.diff / base * 100).toFixed(1)}%</span>` : '';
+    return `<td class="num ${c.diff > 0 ? 'up' : c.diff < 0 ? 'down' : ''}">${signed(c.diff)}${pc}${pt}</td>`; };
+  const ch = (id, d) => { const f = d ? new Date(Date.now() - d * DAY) : first, c = change(id, f); if (c && !d) c.partial = false; return c; };
+  const rows = PLAT.map(p => `<tr><td><span class="dot" style="background:${p.color};display:inline-block;margin-right:6px"></span>${p.name}</td>${per.map(([, d]) => { const c = ch(p.id, d); return cell(c, c && val(latest(p.id), p.id) - c.diff); }).join('')}</tr>`);
+  const tot = per.map(([, d]) => { const cs = PLAT.map(p => ch(p.id, d)).filter(Boolean); if (!cs.length) return '<td>–</td>';
+    const diff = cs.reduce((t, c) => t + c.diff, 0), now = PLAT.reduce((t, p) => t + (val(latest(p.id) || {}, p.id) || 0), 0);
+    return cell({ diff, partial: cs.some(c => c.partial) }, now - diff); });
+  $('#gTable').innerHTML = `<table><thead><tr><th>Platform</th>${per.map(([l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows.join('')}<tr class="tot"><td>Total</td>${tot.join('')}</tr></tbody></table>` +
+    (partial ? `<div class="note" style="margin:8px 0 0">* Tracking started ${first.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, so this covers less time than the column says.</div>` : '');
+
+  // activity feed
+  const name = id => PLAT.find(p => p.id === id);
+  const feed = st.sort((a, b) => b.b - a.b || b.n - a.n).slice(0, 60);
+  $('#feed').innerHTML = feed.length ? feed.map(s => `<li><span class="dot" style="background:${name(s.id).color}"></span><span><b>${name(s.id).name}</b> <span class="w">${windowText(s)}</span></span><span class="n num ${s.n > 0 ? 'up' : 'down'}">${signed(s.n)}</span></li>`).join('')
+    : '<li class="empty" style="display:block">No follower changes in this period yet</li>';
+
+  // when people follow: only gains seen within a short window, so the time is known
+  const hours = Array.from({ length: 24 }, (_, i) => ({ label: `${String(i).padStart(2, '0')}:00–${String((i + 1) % 24).padStart(2, '0')}:00`, short: String(i).padStart(2, '0') + ':00', v: {} }));
+  const wd = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(l => ({ label: l, short: l.slice(0, 3), v: {} }));
+  let hn = 0, dn = 0;
+  for (const s of st) { if (s.n <= 0) continue; const gap = s.b - s.a, mid = new Date((+s.a + +s.b) / 2);
+    if (gap <= 2.5 * 36e5) { const b = hours[mid.getHours()]; b.v[s.id] = (b.v[s.id] || 0) + s.n; hn += s.n; }
+    if (gap <= 12 * 36e5) { const b = wd[(mid.getDay() + 6) % 7]; b.v[s.id] = (b.v[s.id] || 0) + s.n; dn += s.n; } }
+  $('#hourNote').textContent = `New followers by hour of day (your time), ${RLABEL[RANGE]}`;
+  $('#dayNote').textContent = `New followers by day of the week, ${RLABEL[RANGE]}`;
+  barChart($('#hourChart'), hours, sets, { h: 170, empty: 'Fills in as hourly readings come in' });
+  barChart($('#dayChart'), wd, sets, { h: 170, empty: 'Fills in as readings come in' });
+}
 
 /* ---------- line chart with crosshair + tooltip ---------- */
 function lineChart(el, sets, { h = 150, label = v => fmt(v), dateFmt = { day: 'numeric', month: 'short' }, zero = false } = {}) {
@@ -279,7 +455,7 @@ function bars(el, items, empty) {
 /* ---------- render ---------- */
 function render() {
   if (!DATA) return;
-  const from = new Date(Date.now() - RANGE * DAY), hasSite = !!DATA.site;
+  const from = rangeFrom(), hasSite = !!DATA.site;
   const ago = Math.round((Date.now() - new Date(DATA.updated)) / 36e5);
   $('#updated').textContent = `Updated ${ago < 1 ? 'less than an hour' : ago + ' hour' + (ago > 1 ? 's' : '')} ago · tracking since ${new Date(DATA.snapshots[0].t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
@@ -292,9 +468,11 @@ function render() {
   const kpi = (lab, v, sub) => `<div class="card kpi"><div class="lab">${lab}</div><div class="val num">${v}</div>${sub}</div>`;
   $('#kpis').innerHTML =
     kpi('Total followers', fmt(total), deltaHtml(tc, '')) +
-    kpi('Website visits', hasSite ? fmt(visits) : '–', `<span class="delta">${hasSite ? `Last ${RANGE} days` : 'Waiting for GoatCounter'}</span>`) +
-    kpi('Link clicks', hasSite ? fmt(clicks) : '–', `<span class="delta">${hasSite ? `Last ${RANGE} days` : 'Waiting for GoatCounter'}</span>`) +
+    kpi('Website visits', hasSite ? fmt(visits) : '–', `<span class="delta">${hasSite ? (RANGE ? `Last ${RANGE} days` : 'All time') : 'Waiting for GoatCounter'}</span>`) +
+    kpi('Link clicks', hasSite ? fmt(clicks) : '–', `<span class="delta">${hasSite ? (RANGE ? `Last ${RANGE} days` : 'All time') : 'Waiting for GoatCounter'}</span>`) +
     kpi('Click rate', hasSite && visits ? Math.round(clicks / visits * 100) + '%' : '–', '<span class="delta">Clicks per visit</span>');
+
+  renderGrowth(from);
 
   // platform cards
   $('#plats').innerHTML = PLAT.map(p => {
@@ -309,7 +487,7 @@ function render() {
       <div class="chart" id="ch-${p.id}"></div>
       <div class="funnel">${hasSite ? `<b class="num">${fmt(cl)}</b> clicks from your link page → <b class="num">${gained > 0 ? '+' : ''}${fmt(gained)}</b> new ${p.unit}` : 'Clicks appear once GoatCounter is connected'}</div></div>`;
   }).join('');
-  PLAT.forEach(p => lineChart($('#ch-' + p.id), [{ name: p.name, color: p.color, points: series(p.id, from) }], { h: 110, dateFmt: { day: 'numeric', month: 'short', hour: '2-digit' } }));
+  PLAT.forEach(p => lineChart($('#ch-' + p.id), [{ name: p.name, color: p.color, points: series(p.id, from) }], { h: 110, dateFmt: RANGE && RANGE <= 30 ? { day: 'numeric', month: 'short', hour: '2-digit' } : { day: 'numeric', month: 'short', year: '2-digit' } }));
 
   // visits & clicks per day
   if (hasSite) lineChart($('#trend'), [
@@ -319,7 +497,7 @@ function render() {
   else $('#trend').innerHTML = '<div class="empty">Waiting for GoatCounter</div>';
 
   // clicks by button
-  $('#btnNote').textContent = `Last ${RANGE} days`;
+  $('#btnNote').textContent = RANGE ? `Last ${RANGE} days` : 'All time';
   bars($('#buttons'), clickPaths().map(p => { const { plat, spot } = parseClick(p); return { label: `${NAMES[plat] || plat} · ${SPOT[spot] || spot}`, value: sumDays(p.days, from), color: COLOR[plat] }; })
     .concat(paths().filter(p => p.path.startsWith('form/') || p.path === 'share').map(p => ({ label: p.title || p.path, value: sumDays(p.days, from), color: 'var(--muted)' })))
     .filter(i => i.value > 0).sort((a, b) => b.value - a.value), hasSite ? 'No clicks in this period yet' : 'Waiting for GoatCounter');
