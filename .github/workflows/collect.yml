@@ -1,7 +1,7 @@
 name: collect stats
 on:
   schedule:
-    - cron: '17 */6 * * *'   # every 6 hours
+    - cron: '7 * * * *'      # every hour (saves only when something changed, or every 6 hours)
   workflow_dispatch:          # "Run workflow" button for a manual update
 permissions:
   contents: write
