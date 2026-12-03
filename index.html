@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>LuvMyMotion Stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B0E13; --surface:#141922; --raise:#1A202B; --line:#252C38; --grid:#222936;
+  --text:#E8EEF3; --muted:#8B97A6; --faint:#5F6B7A; --ice:#B8F1F7; --sakura:#FF6FA8;
+  --up:#4FC08D; --down:#FF7A7A;
+  /* platform colours, validated together on --surface (CVD + contrast) */
+  --tiktok:#1FAFB8; --youtube:#FF5A6A; --twitch:#A47BFF; --discord:#C98A22;
+  --visits:#4C9BE8; --clicks:#E0709A;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--ink);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+h1,h2{font-family:'Zen Kaku Gothic New',Inter,sans-serif;font-weight:900;letter-spacing:.01em}
+.c{color:var(--ice)}
+
+/* lock screen */
+#lock{min-height:100vh;display:grid;place-items:center;padding:24px 16px;
+  background:radial-gradient(ellipse 60% 50% at 50% 30%,rgba(255,111,168,.10),transparent 70%),var(--ink)}
+.lockcard{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px}
+.lockcard h1{font-size:26px;margin-bottom:4px}
+.lockcard p{color:var(--muted);font-size:14px;margin-bottom:20px}
+.lockcard label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.lockcard input[type=password]{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--ink);padding:0 14px}
+.remember{display:flex!important;align-items:center;gap:8px;margin:14px 0 18px;font-weight:500!important;color:var(--muted)}
+.btn{width:100%;height:46px;border-radius:999px;background:var(--ice);color:#0B0E13;font-weight:700}
+.btn[disabled]{opacity:.6;cursor:wait}
+#lockMsg{min-height:20px;margin-top:12px;font-size:13px;color:var(--down)}
+
+/* dashboard */
+#app{display:none;max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+body.open #lock{display:none} body.open #app{display:block}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:20px}
+header h1{font-size:24px;margin-right:auto}
+.updated{color:var(--muted);font-size:13px;width:100%;order:3;margin-top:-8px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.ghost{font-size:13px;color:var(--muted);padding:6px 10px;border-radius:999px;border:1px solid var(--line)}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(2,1fr);margin-bottom:12px}
+@media (min-width:860px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.kpi .lab{font-size:13px;color:var(--muted)}
+.kpi .val{font-size:30px;font-weight:700;line-height:1.15;margin:4px 0 2px}
+.delta{font-size:13px;font-weight:600;color:var(--muted)}
+.delta.up{color:var(--up)} .delta.down{color:var(--down)}
+.plats{grid-template-columns:1fr;margin-bottom:12px}
+@media (min-width:640px){.plats{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1100px){.plats{grid-template-columns:repeat(4,1fr)}}
+.plat .top{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.plat .big{font-size:28px;font-weight:700;margin-top:6px;line-height:1.1}
+.plat .sub{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:2px}
+.funnel{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.funnel b{color:var(--text);font-weight:600}
+.chart{position:relative;margin-top:10px}
+.chart svg{display:block;width:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#0B0E13;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .12s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.tip .d{color:var(--muted);margin-bottom:2px}
+.tip .row{display:flex;align-items:center;gap:6px}
+.empty{color:var(--faint);font-size:13px;padding:18px 0;text-align:center}
+.wide{grid-template-columns:1fr;margin-bottom:12px}
+@media (min-width:900px){.wide{grid-template-columns:3fr 2fr}}
+.card h2{font-size:16px;margin-bottom:2px}
+.card .note{font-size:12px;color:var(--muted);margin-bottom:10px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:2px;border-radius:2px;display:inline-block}
+.bars{list-style:none;padding:0;display:grid;gap:8px}
+.bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13px}
+.bars .track{grid-column:1/-1;height:8px;border-radius:4px;background:var(--raise);overflow:hidden}
+.bars .fill{height:100%;border-radius:4px;min-width:2px}
+.bars .n{color:var(--text);font-weight:600}
+.trio{grid-template-columns:1fr;margin-bottom:12px}
+@media (min-width:760px){.trio{grid-template-columns:repeat(3,1fr)}}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.foot{color:var(--faint);font-size:12px;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <form class="lockcard" id="lockForm" autocomplete="off">
+    <h1>LuvMy<span class="c">Motion</span> stats</h1>
+    <p>Private. Enter your passphrase to unlock.</p>
+    <label for="pass">Passphrase</label>
+    <input id="pass" type="password" required autocomplete="current-password">
+    <label class="remember"><input type="checkbox" id="remember"> Remember on this device</label>
+    <button class="btn" id="unlock" type="submit">Unlock</button>
+    <div id="lockMsg" role="alert"></div>
+  </form>
+</section>
+
+<main id="app">
+  <header>
+    <h1>LuvMy<span class="c">Motion</span> stats</h1>
+    <div class="seg" role="group" aria-label="Time range" id="range">
+      <button data-d="7" aria-pressed="true">7 days</button><button data-d="30" aria-pressed="false">30 days</button><button data-d="90" aria-pressed="false">90 days</button>
+    </div>
+    <button class="ghost" id="lockBtn" type="button">Lock</button>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <div class="grid kpis" id="kpis"></div>
+  <div class="grid plats" id="plats"></div>
+
+  <div class="grid wide">
+    <div class="card">
+      <h2>Website visits and link clicks</h2>
+      <div class="note">Per day, from your link page</div>
+      <div class="legend"><span><i style="background:var(--visits)"></i>Visits</span><span><i style="background:var(--clicks)"></i>Link clicks</span></div>
+      <div class="chart" id="trend"></div>
+    </div>
+    <div class="card">
+      <h2>Clicks by button</h2>
+      <div class="note" id="btnNote"></div>
+      <ul class="bars" id="buttons"></ul>
+    </div>
+  </div>
+
+  <div class="grid trio">
+    <div class="card"><h2>Where visitors came from</h2><div class="note">Last 90 days</div><ul class="bars" id="refs"></ul></div>
+    <div class="card"><h2>Countries</h2><div class="note">Last 90 days</div><ul class="bars" id="locs"></ul></div>
+    <div class="card"><h2>Devices</h2><div class="note">Last 90 days</div><ul class="bars" id="devs"></ul></div>
+  </div>
+
+  <div class="card">
+    <h2>Follower history</h2>
+    <div class="note">One row per day (last reading of the day)</div>
+    <details><summary>Show table</summary><div class="tbl" id="hist"></div></details>
+  </div>
+
+  <p class="foot">Follower counts are read every 6 hours from each platform's public page. YouTube rounds big subscriber counts. Platforms don't say who followed from a link, so each card puts clicks next to new followers for the same period. X and Spotify don't share follower counts for free, so they only show clicks.</p>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const PLAT = [
+  { id: 'tiktok', name: 'TikTok', color: 'var(--tiktok)', unit: 'followers' },
+  { id: 'youtube', name: 'YouTube', color: 'var(--youtube)', unit: 'subscribers' },
+  { id: 'twitch', name: 'Twitch', color: 'var(--twitch)', unit: 'followers' },
+  { id: 'discord', name: 'Discord', color: 'var(--discord)', unit: 'members' },
+];
+const NAMES = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok', discord: 'Discord', spotify: 'Spotify', x: 'X' };
+const SPOT = { card: 'main button', status: 'live status chip', livecard: 'live now card', 'latest-video': 'latest video', mini: 'small icon', link: 'link' };
+const COLOR = { youtube: 'var(--youtube)', twitch: 'var(--twitch)', tiktok: 'var(--tiktok)', discord: 'var(--discord)' };
+const fmt = n => n == null ? '–' : n.toLocaleString('en-GB');
+const DAY = 864e5, dayKey = d => d.toISOString().slice(0, 10);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- unlock (same AES-GCM + PBKDF2 settings as collect.mjs) ---------- */
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(txt, pass) {
+  const e = JSON.parse(txt), enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(e.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, key, unb64(e.ct))));
+}
+let DATA = null, RANGE = 7;
+async function unlock(pass, remember) {
+  const msg = $('#lockMsg'), btn = $('#unlock');
+  btn.disabled = true; btn.textContent = 'Unlocking…'; msg.textContent = '';
+  try {
+    const r = await fetch('data.enc?' + Date.now(), { cache: 'no-store' });
+    if (r.status === 404) throw new Error('nodata');
+    DATA = await decrypt(await r.text(), pass);
+    try { remember ? localStorage.setItem('lmm-stats', pass) : localStorage.removeItem('lmm-stats'); } catch (e) {}
+    document.body.classList.add('open'); render();
+  } catch (e) {
+    msg.textContent = e.message === 'nodata' ? 'No stats saved yet. The first update runs within 6 hours.' : 'Wrong passphrase.';
+    try { localStorage.removeItem('lmm-stats'); } catch (e) {}
+  }
+  btn.disabled = false; btn.textContent = 'Unlock';
+}
+$('#lockForm').addEventListener('submit', e => { e.preventDefault(); unlock($('#pass').value, $('#remember').checked); });
+$('#lockBtn').addEventListener('click', () => { try { localStorage.removeItem('lmm-stats'); } catch (e) {} location.reload(); });
+try { const p = localStorage.getItem('lmm-stats'); if (p) { $('#remember').checked = true; unlock(p, true); } } catch (e) {}
+$('#range').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  RANGE = +b.dataset.d; $('#range').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+});
+
+/* ---------- data helpers ---------- */
+const snaps = () => DATA.snapshots.map(s => ({ ...s, d: new Date(s.t) }));
+const val = (s, id) => s[id]?.followers ?? null;
+// follower series for one platform (skips failed readings)
+const series = (id, from) => snaps().filter(s => s.d >= from && val(s, id) != null).map(s => [s.d, val(s, id)]);
+const latest = id => { const a = snaps().filter(s => val(s, id) != null); return a.length ? a[a.length - 1] : null; };
+function change(id, from) {
+  const all = snaps().filter(s => val(s, id) != null); if (!all.length) return null;
+  const base = all.find(s => s.d >= from) || all[0];
+  return { diff: val(all[all.length - 1], id) - val(base, id), since: base.d, partial: base.d - from > DAY };
+}
+// GoatCounter paths -> per-day totals inside the range
+const paths = () => DATA.site?.paths || [];
+const sumDays = (days, from) => Object.entries(days).reduce((t, [d, n]) => t + (new Date(d + 'T00:00:00Z') >= from ? n : 0), 0);
+const clickPaths = () => paths().filter(p => p.path.startsWith('click/'));
+const parseClick = p => { const [plat, ...rest] = p.path.slice(6).split('-'); return { plat, spot: rest.join('-') }; };
+const clicksFor = (plat, from) => clickPaths().filter(p => parseClick(p).plat === plat).reduce((t, p) => t + sumDays(p.days, from), 0);
+const perDay = (list, from) => { const m = {}; for (const p of list) for (const [d, n] of Object.entries(p.days)) m[d] = (m[d] || 0) + n; const out = []; for (let t = +from; t <= Date.now(); t += DAY) { const k = dayKey(new Date(t)); out.push([new Date(k + 'T12:00:00Z'), m[k] || 0]); } return out; };
+const deltaHtml = (c, unit) => {
+  if (!c) return '<span class="delta">No data yet</span>';
+  const cls = c.diff > 0 ? 'up' : c.diff < 0 ? 'down' : '', sign = c.diff > 0 ? '+' : '';
+  const when = c.partial ? ` since ${c.since.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ` in ${RANGE} days`;
+  return `<span class="delta ${cls} num">${sign}${fmt(c.diff)} ${unit}${when}</span>`;
+};
+
+/* ---------- line chart with crosshair + tooltip ---------- */
+function lineChart(el, sets, { h = 150, label = v => fmt(v), dateFmt = { day: 'numeric', month: 'short' }, zero = false } = {}) {
+  el.innerHTML = '';
+  const pts = sets.flatMap(s => s.points);
+  if (pts.length < 2) { el.innerHTML = `<div class="empty">${pts.length ? 'Chart appears after the next update' : 'No data yet'}</div>`; return; }
+  const W = el.clientWidth || 300, P = { l: 34, r: 10, t: 8, b: 20 }, iw = W - P.l - P.r, ih = h - P.t - P.b;
+  const xs = pts.map(p => +p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = zero ? 0 : Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+  if (y1 === y0) { y1 += 1; if (!zero) y0 = Math.max(0, y0 - 1); }
+  const pad = (y1 - y0) * .12; if (!zero) y0 = Math.max(0, y0 - pad); y1 += pad;
+  const X = t => P.l + (x1 === x0 ? iw / 2 : (t - x0) / (x1 - x0) * iw), Y = v => P.t + ih - (v - y0) / (y1 - y0) * ih;
+  const ticks = [y0, (y0 + y1) / 2, y1].map(v => Math.round(v));
+  const NS = 'http://www.w3.org/2000/svg';
+  let svg = `<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img" aria-label="${esc(sets.map(s => s.name).join(' and '))} over time">`;
+  ticks.forEach(v => svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--faint)" class="num">${label(v)}</text>`);
+  [x0, x1].forEach((t, i) => svg += `<text x="${X(t)}" y="${h - 4}" text-anchor="${i ? 'end' : 'start'}" font-size="11" fill="var(--faint)">${new Date(t).toLocaleDateString('en-GB', dateFmt)}</text>`);
+  sets.forEach(s => {
+    const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${X(+p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const lp = s.points[s.points.length - 1];
+    svg += `<circle cx="${X(+lp[0])}" cy="${Y(lp[1])}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`;
+  });
+  svg += `<g class="hover" opacity="0"><line y1="${P.t}" y2="${P.t + ih}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>${sets.map(s => `<circle r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`).join('')}</g>`;
+  svg += `<rect x="${P.l}" y="0" width="${iw}" height="${h}" fill="transparent"/></svg>`;
+  el.insertAdjacentHTML('beforeend', svg + '<div class="tip"></div>');
+  const g = el.querySelector('.hover'), tip = el.querySelector('.tip'), hit = el.querySelector('rect');
+  const move = e => {
+    const r = el.getBoundingClientRect(), mx = (e.clientX - r.left) * (W / r.width);
+    const t = x0 + (mx - P.l) / iw * (x1 - x0);
+    const near = sets.map(s => s.points.reduce((a, p) => Math.abs(+p[0] - t) < Math.abs(+a[0] - t) ? p : a));
+    const cx = X(+near[0][0]);
+    g.setAttribute('opacity', 1); g.querySelector('line').setAttribute('x1', cx); g.querySelector('line').setAttribute('x2', cx);
+    g.querySelectorAll('circle').forEach((c, i) => { c.setAttribute('cx', X(+near[i][0])); c.setAttribute('cy', Y(near[i][1])); });
+    tip.innerHTML = `<div class="d">${near[0][0].toLocaleString('en-GB', { day: 'numeric', month: 'short', ...(dateFmt.hour ? { hour: '2-digit', minute: '2-digit' } : {}) })}</div>` +
+      sets.map((s, i) => `<div class="row"><span class="dot" style="background:${s.color};width:8px;height:8px"></span>${esc(s.name)} <b class="num">${fmt(near[i][1])}</b></div>`).join('');
+    tip.style.opacity = 1;
+    const px = cx / W * r.width, tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(px - tw / 2, 0), r.width - tw) + 'px'; tip.style.top = '-6px'; tip.style.transform = 'translateY(-100%)';
+  };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { g.setAttribute('opacity', 0); tip.style.opacity = 0; });
+}
+
+/* ---------- ranked bar list ---------- */
+function bars(el, items, empty) {
+  if (!items.length) { el.innerHTML = `<li class="empty">${empty}</li>`; return; }
+  const max = Math.max(...items.map(i => i.value), 1);
+  el.innerHTML = items.map(i => `<li><span>${esc(i.label)}</span><span class="n num">${fmt(i.value)}</span><div class="track"><div class="fill" style="width:${i.value / max * 100}%;background:${i.color || 'var(--ice)'}"></div></div></li>`).join('');
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!DATA) return;
+  const from = new Date(Date.now() - RANGE * DAY), hasSite = !!DATA.site;
+  const ago = Math.round((Date.now() - new Date(DATA.updated)) / 36e5);
+  $('#updated').textContent = `Updated ${ago < 1 ? 'less than an hour' : ago + ' hour' + (ago > 1 ? 's' : '')} ago · tracking since ${new Date(DATA.snapshots[0].t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+  // KPIs
+  const total = PLAT.reduce((t, p) => t + (val(latest(p.id) || {}, p.id) || 0), 0);
+  const totalChange = PLAT.map(p => change(p.id, from)).filter(Boolean);
+  const tc = totalChange.length ? { diff: totalChange.reduce((t, c) => t + c.diff, 0), since: totalChange[0].since, partial: totalChange.some(c => c.partial) } : null;
+  const visits = paths().filter(p => !p.event).reduce((t, p) => t + sumDays(p.days, from), 0);
+  const clicks = clickPaths().reduce((t, p) => t + sumDays(p.days, from), 0);
+  const kpi = (lab, v, sub) => `<div class="card kpi"><div class="lab">${lab}</div><div class="val num">${v}</div>${sub}</div>`;
+  $('#kpis').innerHTML =
+    kpi('Total followers', fmt(total), deltaHtml(tc, '')) +
+    kpi('Website visits', hasSite ? fmt(visits) : '–', `<span class="delta">${hasSite ? `Last ${RANGE} days` : 'Waiting for GoatCounter'}</span>`) +
+    kpi('Link clicks', hasSite ? fmt(clicks) : '–', `<span class="delta">${hasSite ? `Last ${RANGE} days` : 'Waiting for GoatCounter'}</span>`) +
+    kpi('Click rate', hasSite && visits ? Math.round(clicks / visits * 100) + '%' : '–', '<span class="delta">Clicks per visit</span>');
+
+  // platform cards
+  $('#plats').innerHTML = PLAT.map(p => {
+    const l = latest(p.id), c = change(p.id, from), cl = clicksFor(p.id, from), extra = [];
+    if (p.id === 'tiktok' && l?.tiktok) { if (l.tiktok.likes != null) extra.push(`${fmt(l.tiktok.likes)} likes`); if (l.tiktok.videos != null) extra.push(`${fmt(l.tiktok.videos)} videos`); }
+    if (p.id === 'youtube' && l?.youtube?.videos != null) extra.push(`${fmt(l.youtube.videos)} videos`);
+    if (p.id === 'discord' && l?.discord?.online != null) extra.push(`${fmt(l.discord.online)} online now`);
+    const gained = c ? Math.max(c.diff, 0) : 0;
+    return `<div class="card plat"><div class="top"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+      <div class="big num">${fmt(l ? val(l, p.id) : null)} <span style="font-size:14px;font-weight:500;color:var(--muted)">${p.unit}</span></div>
+      <div class="sub">${deltaHtml(c, '')}${extra.map(e => `<span>${e}</span>`).join('')}</div>
+      <div class="chart" id="ch-${p.id}"></div>
+      <div class="funnel">${hasSite ? `<b class="num">${fmt(cl)}</b> clicks from your link page → <b class="num">${gained > 0 ? '+' : ''}${fmt(gained)}</b> new ${p.unit}` : 'Clicks appear once GoatCounter is connected'}</div></div>`;
+  }).join('');
+  PLAT.forEach(p => lineChart($('#ch-' + p.id), [{ name: p.name, color: p.color, points: series(p.id, from) }], { h: 110, dateFmt: { day: 'numeric', month: 'short', hour: '2-digit' } }));
+
+  // visits & clicks per day
+  if (hasSite) lineChart($('#trend'), [
+    { name: 'Visits', color: 'var(--visits)', points: perDay(paths().filter(p => !p.event), from) },
+    { name: 'Link clicks', color: 'var(--clicks)', points: perDay(clickPaths(), from) },
+  ], { h: 200, zero: true });
+  else $('#trend').innerHTML = '<div class="empty">Waiting for GoatCounter</div>';
+
+  // clicks by button
+  $('#btnNote').textContent = `Last ${RANGE} days`;
+  bars($('#buttons'), clickPaths().map(p => { const { plat, spot } = parseClick(p); return { label: `${NAMES[plat] || plat} · ${SPOT[spot] || spot}`, value: sumDays(p.days, from), color: COLOR[plat] }; })
+    .concat(paths().filter(p => p.path.startsWith('form/') || p.path === 'share').map(p => ({ label: p.title || p.path, value: sumDays(p.days, from), color: 'var(--muted)' })))
+    .filter(i => i.value > 0).sort((a, b) => b.value - a.value), hasSite ? 'No clicks in this period yet' : 'Waiting for GoatCounter');
+
+  const list = (el, arr) => bars($(el), (arr || []).slice(0, 8).map(r => ({ label: r.name, value: r.count })), hasSite ? 'Nothing yet' : 'Waiting for GoatCounter');
+  list('#refs', DATA.site?.refs); list('#locs', DATA.site?.locations); list('#devs', DATA.site?.sizes);
+
+  // history table: last reading per day, newest first
+  const byDay = {}; for (const s of snaps()) byDay[dayKey(s.d)] = s;
+  $('#hist').innerHTML = `<table><thead><tr><th>Day</th>${PLAT.map(p => `<th>${p.name}</th>`).join('')}</tr></thead><tbody>${Object.entries(byDay).reverse().map(([d, s]) => `<tr><td>${d}</td>${PLAT.map(p => `<td class="num">${fmt(val(s, p.id))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+</script>
+</body>
+</html>
