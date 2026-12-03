@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>LuvMyMotion Stats</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="https://luvmotion.netlify.app/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0E13">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -222,14 +225,15 @@ async function decrypt(txt, pass) {
   const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(e.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, key, unb64(e.ct))));
 }
-let DATA = null, RANGE = 7;
+let DATA = null, RANGE = 7, PASS = null, LAST = null;
 async function unlock(pass, remember) {
   const msg = $('#lockMsg'), btn = $('#unlock');
   btn.disabled = true; btn.textContent = 'Unlocking…'; msg.textContent = '';
   try {
     const r = await fetch('data.enc?' + Date.now(), { cache: 'no-store' });
     if (r.status === 404) throw new Error('nodata');
-    DATA = await decrypt(await r.text(), pass);
+    const txt = await r.text();
+    DATA = await decrypt(txt, pass); PASS = pass; LAST = txt;
     try { remember ? localStorage.setItem('lmm-stats', pass) : localStorage.removeItem('lmm-stats'); } catch (e) {}
     document.body.classList.add('open'); render();
   } catch (e) {
@@ -509,6 +513,16 @@ function render() {
   const byDay = {}; for (const s of snaps()) byDay[dayKey(s.d)] = s;
   $('#hist').innerHTML = `<table><thead><tr><th>Day</th>${PLAT.map(p => `<th>${p.name}</th>`).join('')}</tr></thead><tbody>${Object.entries(byDay).reverse().map(([d, s]) => `<tr><td>${d}</td>${PLAT.map(p => `<td class="num">${fmt(val(s, p.id))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
+// keep an open window current: look for new stats every 5 minutes and when the window comes back into focus
+async function refresh() {
+  if (!PASS) return;
+  try { const txt = await (await fetch('data.enc?' + Date.now(), { cache: 'no-store' })).text();
+    if (txt !== LAST) { DATA = await decrypt(txt, PASS); LAST = txt; SN = null; }
+  } catch (e) {}
+  render();
+}
+setInterval(refresh, 5 * 6e4);
+addEventListener('focus', refresh);
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 </script>
 </body>
