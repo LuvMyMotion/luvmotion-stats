@@ -12,7 +12,7 @@ if (!PASS) { console.error('STATS_PASSPHRASE secret is missing'); process.exit(1
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const get = async (url, opt = {}) => {
   const r = await fetch(url, { ...opt, headers: { 'user-agent': UA, 'accept-language': 'en-US,en;q=0.9', ...(opt.headers || {}) }, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  if (!r.ok) throw new Error(`${r.status} ${url} ${(await r.text().catch(() => '')).slice(0, 200)}`);
   return r;
 };
 // "1.2K" / "3,456" / "12" -> number
